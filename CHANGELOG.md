@@ -2,10 +2,11 @@
 
 ## [Monitoring Widgets] - {PR_MERGE_DATE}
 
-- Replaced Show Sites with Search Monitors. Search all teams and tags, and open reports directly in Oh Dear.
-- Removed Add Site and Remove Site. Manage monitors in Oh Dear instead. Your existing API key still works.
+- Connect your team once with OAuth to give both commands and widgets read-only access.
+- Replaced Show Sites with Search Monitors. Search by name, address, or tag, and open reports directly in Oh Dear.
+- Removed Add Site and Remove Site. Manage monitors in Oh Dear instead.
 - Added Open Issues and Response Times to Root Search.
-- Added Choose Sites for Widgets to configure sites, tags, teams, and filters separately for each widget.
+- Added Choose Sites for Widgets to configure sites, tags, and filters separately for each widget.
 
 ## [Windows Support and Reliability] - 2026-10-19
 

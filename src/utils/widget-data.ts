@@ -1,11 +1,9 @@
-import { getPreferenceValues, LocalStorage } from "@raycast/api";
-import { createHash } from "node:crypto";
+import { LocalStorage } from "@raycast/api";
 import { fetchOhDear, Monitor, priority, report } from "../api";
 
 export const widgets = { "open-issues": "Open Issues", "response-times": "Response Times" };
 export type WidgetName = keyof typeof widgets;
 export type Settings = {
-  team: string;
   sites: string[];
   tags: string[];
   checks: string[];
@@ -14,16 +12,13 @@ export type Settings = {
   hours: string;
 };
 
-export function settingsKey(name: WidgetName) {
-  const { apiKey } = getPreferenceValues<ExtensionPreferences>();
-  return `${name}:${createHash("sha256").update(apiKey).digest("hex")}`;
+export function settingsKey(name: WidgetName, connection: string) {
+  return `oauth:${connection}:${name}`;
 }
 
-export async function settingsFor(name: WidgetName): Promise<Settings> {
-  const value = await LocalStorage.getItem<string>(settingsKey(name));
-  return value
-    ? JSON.parse(value)
-    : { team: "", sites: [], tags: [], checks: [], warnings: true, snoozed: false, hours: "1" };
+export async function settingsFor(name: WidgetName, connection: string): Promise<Settings> {
+  const value = await LocalStorage.getItem<string>(settingsKey(name, connection));
+  return value ? JSON.parse(value) : { sites: [], tags: [], checks: [], warnings: true, snoozed: false, hours: "1" };
 }
 
 export function canChart(site: Monitor) {
@@ -31,11 +26,10 @@ export function canChart(site: Monitor) {
 }
 
 export function selectSites(all: Monitor[], settings: Settings) {
-  const team = all.filter((site) => !settings.team || String(site.team_id) === settings.team);
-  if (!settings.sites.length && !settings.tags.length) return team;
-  const byId = new Map(team.map((site) => [String(site.id), site]));
+  if (!settings.sites.length && !settings.tags.length) return all;
+  const byId = new Map(all.map((site) => [String(site.id), site]));
   const pinned = settings.sites.map((id) => byId.get(id)).filter((site) => site !== undefined);
-  const tagged = team.filter(
+  const tagged = all.filter(
     (site) => !settings.sites.includes(String(site.id)) && site.tags.some((tag) => settings.tags.includes(tag)),
   );
   return [...pinned, ...tagged];
@@ -99,7 +93,7 @@ function timestamp(ms: number) {
   return new Date(ms).toISOString().slice(0, 19).replace(/\D/g, "");
 }
 
-export async function responseCharts(sites: Monitor[], hours: string, signal: AbortSignal) {
+export async function responseCharts(sites: Monitor[], hours: string, signal: AbortSignal, token: string) {
   const end = Date.now();
   const start = end - Number(hours) * 3600000;
   const group = hours === "24" ? "hour" : "minute";
@@ -112,6 +106,7 @@ export async function responseCharts(sites: Monitor[], hours: string, signal: Ab
         const { data } = await fetchOhDear<{ data: Metric[] }>(
           `/monitors/${site.id}/${site.type}-uptime-metrics?${query}`,
           signal,
+          token,
         );
         const points = data
           .map((row) => {

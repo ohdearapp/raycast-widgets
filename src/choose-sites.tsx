@@ -1,7 +1,6 @@
 import {
   Action,
   ActionPanel,
-  Cache,
   Form,
   Icon,
   LaunchProps,
@@ -11,12 +10,15 @@ import {
   showToast,
   Toast,
 } from "@raycast/api";
-import { usePromise } from "@raycast/utils";
+import { usePromise, withAccessToken } from "@raycast/utils";
 import { useState } from "react";
 import { directory } from "./api";
+import { authorize, changes } from "./oauth";
 import { canChart, selectSites, settingsFor, settingsKey, WidgetName, widgets } from "./utils/widget-data";
 
-export default function ChooseSites({ launchContext }: LaunchProps<{ launchContext: { widget: WidgetName } }>) {
+export default withAccessToken({ authorize })(ChooseSites);
+
+function ChooseSites({ launchContext }: LaunchProps<{ launchContext: { widget: WidgetName } }>) {
   if (launchContext?.widget) return <Picker name={launchContext.widget} />;
   return (
     <List searchBarPlaceholder="Choose a widget">
@@ -37,9 +39,10 @@ export default function ChooseSites({ launchContext }: LaunchProps<{ launchConte
 }
 
 async function choices(name: WidgetName) {
-  const [settings, { sites: all, teams }] = await Promise.all([settingsFor(name), directory()]);
+  const { sites: all, connection, team } = await directory();
+  const settings = await settingsFor(name, connection);
   const sites = name === "open-issues" ? all : all.filter(canChart);
-  return { settings, sites, teams };
+  return { settings, sites, team, connection };
 }
 
 function Picker({ name }: { name: WidgetName }) {
@@ -59,16 +62,21 @@ function Picker({ name }: { name: WidgetName }) {
       </List>
     );
   if (!data) return <List isLoading />;
-  return <Filters name={name} {...data} />;
+  return <Filters key={data.connection} name={name} {...data} />;
 }
 
-function Filters({ name, sites, teams, settings }: Awaited<ReturnType<typeof choices>> & { name: WidgetName }) {
+function Filters({
+  name,
+  sites,
+  team,
+  connection,
+  settings,
+}: Awaited<ReturnType<typeof choices>> & { name: WidgetName }) {
   const [draft, setDraft] = useState(settings);
   const issues = name === "open-issues";
-  const available = sites.filter((site) => !draft.team || String(site.team_id) === draft.team);
-  const tags = [...new Set(available.flatMap((site) => site.tags))].sort();
+  const tags = [...new Set(sites.flatMap((site) => site.tags))].sort();
   const types = new Map(sites.flatMap((site) => site.checks.map((check) => [check.type, check.label] as const)));
-  const selected = selectSites(available, draft);
+  const selected = selectSites(sites, draft);
   const count = !issues && !draft.sites.length && !draft.tags.length ? 0 : selected.length;
 
   async function save() {
@@ -80,9 +88,9 @@ function Filters({ name, sites, teams, settings }: Awaited<ReturnType<typeof cho
       await showToast(Toast.Style.Failure, "Choose up to 12 sites");
       return false;
     }
-    const key = settingsKey(name);
+    const key = settingsKey(name, connection);
     await LocalStorage.setItem(key, JSON.stringify(draft));
-    new Cache({ namespace: "widget-results" }).set(`${key}:changed`, String(Date.now()));
+    changes.set(key, String(Date.now()));
     await popToRoot();
     await showToast(Toast.Style.Success, `${widgets[name]} settings saved`);
   }
@@ -96,19 +104,7 @@ function Filters({ name, sites, teams, settings }: Awaited<ReturnType<typeof cho
         </ActionPanel>
       }
     >
-      <Form.Dropdown
-        id="team"
-        title="Team"
-        value={draft.team}
-        onChange={(team) => {
-          if (team !== draft.team) setDraft({ ...draft, team, sites: [], tags: [] });
-        }}
-      >
-        <Form.Dropdown.Item value="" title="All Teams" />
-        {teams.map((team) => (
-          <Form.Dropdown.Item key={team.id} value={String(team.id)} title={team.name} />
-        ))}
-      </Form.Dropdown>
+      <Form.Description title="Team" text={team.name} />
       <Form.TagPicker
         id="sites"
         title="Sites"
@@ -116,7 +112,7 @@ function Filters({ name, sites, teams, settings }: Awaited<ReturnType<typeof cho
         value={draft.sites}
         onChange={(sites) => setDraft({ ...draft, sites })}
       >
-        {available.map((site) => (
+        {sites.map((site) => (
           <Form.TagPicker.Item
             key={site.id}
             value={String(site.id)}
@@ -139,7 +135,7 @@ function Filters({ name, sites, teams, settings }: Awaited<ReturnType<typeof cho
         title={`${count} matching ${count === 1 ? "site" : "sites"}`}
         text={
           issues
-            ? "Leave sites and tags empty to include all sites in the selected team."
+            ? "Leave sites and tags empty to include all sites on your team."
             : "Choose up to 12 sites. Tagged sites fill the remaining slots."
         }
       />

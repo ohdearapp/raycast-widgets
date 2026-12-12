@@ -1,6 +1,4 @@
-import { getPreferenceValues } from "@raycast/api";
-
-export const ohdearUrl = "https://ohdear.app";
+import { AccessError, authorize, disconnect, ohdearUrl } from "./oauth";
 
 export interface Check {
   id: number;
@@ -9,7 +7,7 @@ export interface Check {
   enabled: boolean;
   latest_run_result: "succeeded" | "warning" | "failed" | "pending" | "errored-or-timed-out" | null;
   summary: string;
-  active_snooze: object | null;
+  active_snooze: boolean;
 }
 
 export interface Monitor {
@@ -23,42 +21,45 @@ export interface Monitor {
   checks: Check[];
 }
 
-export class AccessError extends Error {}
-
-export async function fetchOhDear<T>(path: string, signal: AbortSignal): Promise<T> {
-  const { apiKey } = getPreferenceValues<ExtensionPreferences>();
-  const response = await fetch(`${ohdearUrl}/api${path}`, {
-    headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+export async function fetchOhDear<T>(path: string, signal: AbortSignal, token: string): Promise<T> {
+  const response = await fetch(`${ohdearUrl}/api/raycast${path}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     signal,
   });
-  if (response.status === 401) throw new AccessError("Check your API key in extension settings.");
-  if (response.status === 403) throw new AccessError("Check your monitor permissions.");
+  if (response.status === 401 || response.status === 403) {
+    await disconnect(token);
+    throw new AccessError();
+  }
   if (response.status === 429) throw new Error("Too many requests. Try again in a minute.");
   if (!response.ok) throw new Error(`Oh Dear returned HTTP ${response.status}.`);
   return response.json() as Promise<T>;
 }
 
-export async function monitors(signal: AbortSignal, team = "") {
-  const result: Monitor[] = [];
+interface MonitorPage {
+  data: Monitor[];
+  links: { next: string | null };
+  team: { id: number; name: string };
+  connection_id: string;
+}
+
+export async function monitors(token: string, signal: AbortSignal) {
+  const sites: Monitor[] = [];
+  let connection: string | undefined;
   for (let page = 1; ; page++) {
-    const query = new URLSearchParams({ "page[number]": String(page), "page[size]": "200" });
-    if (team) query.set("filter[team_id]", team);
-    const { data, links } = await fetchOhDear<{ links: { next: string | null }; data: Monitor[] }>(
-      `/monitors?${query}`,
+    const { data, links, team, connection_id } = await fetchOhDear<MonitorPage>(
+      `/monitors?page[number]=${page}`,
       signal,
+      token,
     );
-    result.push(...data);
-    if (links.next === null) return result;
+    connection ??= connection_id;
+    if (!connection || connection !== connection_id) throw new Error("Connection changed. Try again.");
+    sites.push(...data);
+    if (links.next === null) return { sites, team, connection };
   }
 }
 
 export async function directory() {
-  const signal = AbortSignal.timeout(25000);
-  const [sites, user] = await Promise.all([
-    monitors(signal),
-    fetchOhDear<{ teams: { id: number; name: string }[] }>("/me", signal),
-  ]);
-  return { sites, teams: user.teams };
+  return monitors(await authorize(), AbortSignal.timeout(25000));
 }
 
 export function report(site: Monitor, type = "uptime") {

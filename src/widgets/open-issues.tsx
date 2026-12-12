@@ -1,11 +1,9 @@
 import { Action, ActionPanel, Color, Icon, Widget } from "@raycast/api";
 import { useWidget } from "../components/widget";
-import { monitors } from "../api";
 import { issueList, selectSites } from "../utils/widget-data";
 
 export default function OpenIssues() {
-  const { result, isLoading, failure, actions, updated } = useWidget("open-issues", async (settings, signal) => {
-    const sites = await monitors(signal, settings.team);
+  const { result, isLoading, failure, actions, updated } = useWidget("open-issues", async (sites, settings) => {
     return issueList(selectSites(sites, settings), settings);
   });
   return (

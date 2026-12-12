@@ -36,24 +36,15 @@
       "name": "choose-sites",
       "title": "Choose Sites for Widgets",
       "subtitle": "Oh Dear",
-      "description": "Choose sites, teams, tags, and filters for each Oh Dear widget",
+      "description": "Choose sites, tags, and filters for each Oh Dear widget",
       "mode": "view"
     },
     {
       "name": "index",
       "title": "Search Monitors",
       "subtitle": "Oh Dear",
-      "description": "Find a monitor by name, address, team, or tag and open check reports",
+      "description": "Find a monitor by name, address, or tag and open check reports",
       "mode": "view"
-    }
-  ],
-  "preferences": [
-    {
-      "name": "apiKey",
-      "type": "password",
-      "required": true,
-      "title": "API Key",
-      "description": "Create a token at https://ohdear.app/user/api-tokens"
     }
   ],
   "dependencies": {

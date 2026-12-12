@@ -1,14 +1,15 @@
 import { Action, ActionPanel, Color, Widget } from "@raycast/api";
 import { useWidget } from "../components/widget";
-import { monitors } from "../api";
 import { responseCharts, selectSites } from "../utils/widget-data";
 
 export default function ResponseTimes() {
-  const { result, isLoading, failure, actions } = useWidget("response-times", async (settings, signal) => {
-    if (!settings.sites.length && !settings.tags.length) return null;
-    const sites = await monitors(signal, settings.team);
-    return responseCharts(selectSites(sites, settings), settings.hours, signal);
-  });
+  const { result, isLoading, failure, actions } = useWidget(
+    "response-times",
+    async (sites, settings, signal, token) => {
+      if (!settings.sites.length && !settings.tags.length) return null;
+      return responseCharts(selectSites(sites, settings), settings.hours, signal, token);
+    },
+  );
   return (
     <Widget.Charts isLoading={isLoading} actions={actions}>
       <Widget.EmptyState
