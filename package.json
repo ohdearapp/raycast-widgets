@@ -1,0 +1,83 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "ohdear",
+  "title": "Oh Dear",
+  "description": "Search Oh Dear monitors and see open issues and response times in Raycast.",
+  "icon": "command-icon.png",
+  "author": "andreaselia",
+  "owner": "oh-dear",
+  "access": "public",
+  "contributors": [
+    "pernielsentikaer",
+    "Hodglim",
+    "0xdhrv"
+  ],
+  "categories": [
+    "Web",
+    "Developer Tools"
+  ],
+  "license": "MIT",
+  "widgets": [
+    {
+      "name": "open-issues",
+      "title": "Open Issues",
+      "description": "See failing checks and warnings across your sites",
+      "interval": "1m"
+    },
+    {
+      "name": "response-times",
+      "title": "Response Times",
+      "description": "Track response times for your favourite sites",
+      "interval": "5m"
+    }
+  ],
+  "commands": [
+    {
+      "name": "choose-sites",
+      "title": "Choose Sites for Widgets",
+      "subtitle": "Oh Dear",
+      "description": "Choose sites, teams, tags, and filters for each Oh Dear widget",
+      "mode": "view"
+    },
+    {
+      "name": "index",
+      "title": "Search Monitors",
+      "subtitle": "Oh Dear",
+      "description": "Find a monitor by name, address, team, or tag and open check reports",
+      "mode": "view"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "apiKey",
+      "type": "password",
+      "required": true,
+      "title": "API Key",
+      "description": "Create a token at https://ohdear.app/user/api-tokens"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.16.2",
+    "@raycast/utils": "^2.3.2"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "~26.6.5",
+    "@types/react": "^19.3.0",
+    "eslint": "^10.13.0",
+    "prettier": "^3.9.10",
+    "typescript": "~5.9.3"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "test": "node --test tests/*.test.mjs",
+    "publish": "ray publish"
+  },
+  "platforms": [
+    "macOS",
+    "Windows"
+  ]
+}
