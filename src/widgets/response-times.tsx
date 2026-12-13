@@ -32,8 +32,8 @@ export default function ResponseTimes() {
   return (
     <Widget.Charts isLoading={isLoading} actions={actions}>
       <Widget.EmptyState
-        title={failure?.title ?? (result ? "No matching sites" : "Choose sites")}
-        subtitle={failure?.subtitle ?? "Select sites with uptime monitoring"}
+        title={failure?.title ?? (result ? "No matching monitors" : "Choose monitors")}
+        subtitle={failure?.subtitle ?? "Select monitors with uptime monitoring"}
       />
       {result?.charts.map((chart) => {
         const value = chart.points[chart.points.length - 1]?.value;
@@ -50,7 +50,6 @@ export default function ResponseTimes() {
             color={color}
             accessories={[
               { icon: { source: Icon.CircleFilled, tintColor: color }, tooltip },
-              { text: `${result.hours}h` },
               { text: { value: text, color }, tooltip },
             ]}
             actions={

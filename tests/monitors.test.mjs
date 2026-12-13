@@ -174,7 +174,7 @@ test("search ranks outages first, includes tag keywords and opens the failing re
     ],
   };
   let filter = "all";
-  const search = loadSource("src/index.tsx", {
+  const command = loadSource("src/index.tsx", {
     "@raycast/api": {
       ...nativeApi,
       Keyboard: { Shortcut: { Common: {} } },
@@ -193,6 +193,10 @@ test("search ranks outages first, includes tag keywords and opens the failing re
     },
     "@raycast/utils": { ...utils, usePromise: () => ({ data }) },
   }).default;
+  const search = () => {
+    const view = command({});
+    return view.type(view.props);
+  };
   const rows = () => nodes(search()).filter((node) => node.type === "Monitor");
   assert.deepEqual(
     rows().map((node) => node.props.id),
@@ -371,10 +375,19 @@ test("response charts show current uptime even when historical readings suggest 
   );
 });
 
-test("Choose Sites saves independent filters and the widgets read them on launch", async (t) => {
+test("Search Monitors opens widget settings and saves independent filters that widgets read on launch", async (t) => {
   const storage = new Map();
+  const manifest = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
   const api = {
     ...nativeApi,
+    Keyboard: { Shortcut: { Common: {} } },
+    List: { Item: "Monitor", Dropdown: {} },
+    LaunchType: { UserInitiated: "user" },
+    launchCommand({ name, context }) {
+      const command = manifest.commands.find((command) => command.name === name);
+      assert.ok(command, "Widget actions must launch a registered command");
+      return loadSource(`src/${command.name}.tsx`, mocks).default({ launchContext: context });
+    },
     LocalStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
     Form: { Dropdown: { Item: "Option" }, TagPicker: { Item: "Token" }, Checkbox: "Checkbox" },
     Action: { SubmitForm: "Submit", OpenInBrowser: "Open" },
@@ -416,10 +429,11 @@ test("Choose Sites saves independent filters and the widgets read them on launch
       links: { next: null },
     });
   });
-  const choose = loadSource("src/choose-sites.tsx", mocks).default;
   for (const widget of ["open-issues", "response-times"]) {
     data = draft = undefined;
-    const picker = choose({ launchContext: { widget } });
+    const widgetNodes = await render(widget);
+    const picker = await widgetNodes.find((node) => node.props?.title === "Edit Widget Settings").props.onAction();
+    data = undefined;
     picker.type(picker.props);
     data = await pending;
     const form = picker.type(picker.props);
