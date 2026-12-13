@@ -262,7 +262,7 @@ test("monitor loading includes later pages and rejects incomplete results", asyn
   let fail = false;
   t.mock.method(globalThis, "fetch", async (url, { headers }) => {
     const params = new URL(url).searchParams;
-    assert.equal(new URL(url).pathname, "/api/raycast/monitors");
+    assert.equal(new URL(url).pathname, "/private-api/raycast/monitors");
     assert.equal(headers.Authorization, "Bearer test-token");
     assert.deepEqual([...params.keys()], ["page[number]"]);
     const page = Number(params.get("page[number]"));
@@ -291,7 +291,7 @@ test("charts use UTC ranges, keep gaps and convert only HTTP seconds to millisec
   const paths = [];
   t.mock.method(globalThis, "fetch", async (url, { headers }) => {
     assert.equal(headers.Authorization, "Bearer example-token");
-    assert.match(url, /\/api\/raycast\/monitors\/\d+\/(http|tcp|ping)-uptime-metrics\?/);
+    assert.match(url, /\/private-api\/raycast\/monitors\/\d+\/(http|tcp|ping)-uptime-metrics\?/);
     paths.push(url);
     const metric = url.includes("http-uptime")
       ? { total_time_in_seconds: 0.1289 }

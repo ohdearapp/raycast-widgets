@@ -22,7 +22,7 @@ export interface Monitor {
 }
 
 export async function fetchOhDear<T>(path: string, signal: AbortSignal, token: string): Promise<T> {
-  const response = await fetch(`${ohdearUrl}/api/raycast${path}`, {
+  const response = await fetch(`${ohdearUrl}/private-api/raycast${path}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     signal,
   });
