@@ -48,3 +48,20 @@ Press **Enter** to open the most urgent issue, or the monitor itself if there ar
 - If you can find it in **Search Monitors**, check the widget's filters. **Response Times** needs an HTTP, TCP, or ping monitor with uptime enabled. Pinned monitors come first, then matching tags, up to 12 monitors. Use **⌘ ⇧ ↓** or **Ctrl Shift ↓** for the next page, or **Make Larger** for more room.
 - If it's missing from search, open [Connected apps](https://ohdear.app/user/connected-apps) in the team you connected. Choose **Edit access** for Raycast, update the selection, and refresh the widget.
 - To switch teams, sign out of Oh Dear in Raycast's extension settings and run **Search Monitors** again. Choose the new team and set up its widgets. To disconnect, revoke Raycast's access in **Connected apps**.
+
+## Development and publishing
+
+Work in [ohdearapp/raycast-widgets](https://github.com/ohdearapp/raycast-widgets). Run `npm ci` and `npm run dev` to try the extension in Raycast. Pushing to `main` runs CI. It doesn't publish to the Store.
+
+### Publish a Store update
+
+If [the original widget PR](https://github.com/raycast/extensions/pull/35024) is still open, finish that review first. The Raycast CLI uses `ext/ohdear` and can't update the manually created `oh-dear-widgets` branch.
+
+1. Start from an up-to-date `main`. Update the README and add a `CHANGELOG.md` entry with `{PR_MERGE_DATE}`. Commit your changes and check that `git status` is clean.
+2. Run `npm ci`, `npm test`, `npm run lint`, and `npm run build`. In Raycast, try both Response Times layouts, Open Issues with and without healthy monitors, and Search Monitors.
+3. Run `npm run publish` from `ohdearapp/raycast-widgets` and follow the GitHub sign-in prompt. The [Raycast CLI](https://developers.raycast.com/basics/publish-an-extension) manages the fork and opens a draft PR in `raycast/extensions`. Don't copy files into the fork by hand.
+4. Follow the PR link, check the diff, describe the changes and how to test them, and mark the PR ready for review. Raycast publishes the update when it merges the PR.
+
+To address review feedback, commit the changes in `ohdearapp/raycast-widgets`, rerun the checks, and run `npm run publish` again from the same checkout. The CLI updates the PR it opened.
+
+If the CLI reports upstream contributions, run `npx ray pull-contributions` from a clean checkout. Review the merge, resolve any conflicts, and push the merged changes to `ohdearapp/raycast-widgets`. Rerun the checks before publishing again.
