@@ -1,6 +1,25 @@
-import { Action, ActionPanel, Color, Widget } from "@raycast/api";
+import { Action, ActionPanel, Color, Icon, Widget } from "@raycast/api";
+import type { Check } from "../api";
 import { useWidget } from "../components/widget";
 import { responseCharts, selectSites } from "../utils/widget-data";
+
+function chartStatus(
+  uptime: Check["latest_run_result"] | undefined,
+  value: number | null | undefined,
+  threshold?: number,
+) {
+  if (uptime === "failed") return { color: Color.Red, text: "Down", tooltip: "Down" };
+  if (uptime !== "succeeded" && uptime !== "warning") {
+    const text = uptime === "pending" ? "Pending" : "Unknown";
+    return { color: Color.SecondaryText, text, tooltip: `Uptime: ${text}` };
+  }
+  if (value == null) return { color: Color.Green, text: "Up", tooltip: "Up, no response time available" };
+  const text = `${value} ms`;
+  if (threshold && value > threshold) {
+    return { color: Color.Orange, text, tooltip: `Up, above the ${threshold} ms threshold` };
+  }
+  return { color: Color.Green, text, tooltip: "Up" };
+}
 
 export default function ResponseTimes() {
   const { result, isLoading, failure, actions } = useWidget(
@@ -18,8 +37,7 @@ export default function ResponseTimes() {
       />
       {result?.charts.map((chart) => {
         const value = chart.points[chart.points.length - 1]?.value;
-        const color =
-          chart.threshold && value != null ? (value > chart.threshold ? Color.Orange : Color.Green) : Color.Blue;
+        const { color, text, tooltip } = chartStatus(chart.uptime, value, chart.threshold);
         return (
           <Widget.Charts.Item
             key={chart.id}
@@ -31,8 +49,9 @@ export default function ResponseTimes() {
             min={0}
             color={color}
             accessories={[
+              { icon: { source: Icon.CircleFilled, tintColor: color }, tooltip },
               { text: `${result.hours}h` },
-              { text: { value: value == null ? "No data" : `${value} ms`, color } },
+              { text: { value: text, color }, tooltip },
             ]}
             actions={
               <ActionPanel>

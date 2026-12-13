@@ -325,6 +325,52 @@ test("charts use UTC ranges, keep gaps and convert only HTTP seconds to millisec
   assert.match(paths.at(-1), /20261211120000.*group_by\]=hour/);
 });
 
+test("response charts show current uptime even when historical readings suggest otherwise", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-12T12:00:00Z"));
+  const readings = [
+    { date: "2026-12-12 11:57:00", total_time_in_seconds: 0.09 },
+    { date: "2026-12-12 11:58:00", total_time_in_seconds: 0.125 },
+  ];
+  t.mock.method(globalThis, "fetch", async () => Response.json({ data: readings }));
+  const sites = ["succeeded", "warning", "failed", "pending", "errored-or-timed-out", null].map((result, id) => ({
+    ...site,
+    id,
+    checks: [
+      { type: "performance", enabled: true },
+      { ...uptime, latest_run_result: result },
+    ],
+    performance_check_settings: { threshold_in_ms: id === 0 ? 125 : 124 },
+  }));
+  const result = await widgetData.responseCharts(sites, "1", AbortSignal.timeout(1000), "test-token");
+  const component = loadSource("src/widgets/response-times.tsx", {
+    "../components/widget": { useWidget: () => ({ result }) },
+    "../utils/widget-data": widgetData,
+    "react/jsx-runtime": jsxRuntime,
+    "@raycast/api": {
+      Action: { OpenInBrowser: "Open" },
+      Widget: { Charts: { Item: "Chart" } },
+      Icon: { CircleFilled: "dot" },
+      Color: { Green: "green", Orange: "orange", Red: "red", SecondaryText: "grey" },
+    },
+  }).default;
+  const charts = nodes(component()).filter((node) => node.type === "Chart");
+  assert.deepEqual(
+    charts.map(({ props }) => [props.accessories[0].icon.tintColor, props.accessories.at(-1).text.value]),
+    [
+      ["green", "125 ms"],
+      ["orange", "125 ms"],
+      ["red", "Down"],
+      ["grey", "Pending"],
+      ["grey", "Unknown"],
+      ["grey", "Unknown"],
+    ],
+  );
+  assert.deepEqual(
+    charts[2].props.points.map((point) => point.value),
+    [90, 125],
+  );
+});
+
 test("Choose Sites saves independent filters and the widgets read them on launch", async (t) => {
   const storage = new Map();
   const api = {

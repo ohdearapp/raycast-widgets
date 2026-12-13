@@ -21,8 +21,12 @@ export async function settingsFor(name: WidgetName, connection: string): Promise
   return value ? JSON.parse(value) : { sites: [], tags: [], checks: [], warnings: true, snoozed: false, hours: "1" };
 }
 
+function uptimeCheck(site: Monitor) {
+  return site.checks.find((check) => check.enabled && check.type === "uptime");
+}
+
 export function canChart(site: Monitor) {
-  return site.type !== "ai" && site.checks.some((check) => check.enabled && check.type === "uptime");
+  return site.type !== "ai" && Boolean(uptimeCheck(site));
 }
 
 export function selectSites(all: Monitor[], settings: Settings) {
@@ -122,7 +126,15 @@ export async function responseCharts(sites: Monitor[], hours: string, signal: Ab
         const threshold = site.checks.some((c) => c.enabled && c.type === "performance")
           ? site.performance_check_settings?.threshold_in_ms
           : undefined;
-        return { id: String(site.id), title: site.label || site.sort_url, url: report(site), points, threshold };
+        const uptime = uptimeCheck(site)?.latest_run_result;
+        return {
+          id: String(site.id),
+          title: site.label || site.sort_url,
+          url: report(site),
+          points,
+          threshold,
+          uptime,
+        };
       }),
   );
   return { charts, start, end, hours };
