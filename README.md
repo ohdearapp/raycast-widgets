@@ -21,11 +21,17 @@ To see just production outages, select **Open Issues** and choose **Edit Widget 
 
 ## Response Times
 
-Choose HTTP, TCP or ping monitors with uptime enabled. The charts refresh every five minutes and cover the last hour, six hours or 24 hours. Click a chart to open the uptime report.
+Select **Response Times**, press **⌘ K** on macOS or **Ctrl K** on Windows, and choose **Edit Widget Settings**. Pick HTTP, TCP or ping monitors with uptime enabled. Under **Display**, choose a layout and select **Save Widget Settings**.
 
-![Illustration of response time charts for a healthy monitor, a slow monitor, an outage and a pending check](media/response-times.png)
+**Charts** (default) shows up to four trends at once over the last hour, six hours or 24 hours.
 
-*Illustration with sample response times.*
+![Example charts for four monitors](media/response-times.png)
+
+**Compact List** shows up to nine monitors at once in three rows. Choose **Make Larger** in the action panel if you need more room.
+
+![Example compact list with nine monitors](media/compact.png)
+
+*Illustrations with sample data. Both layouts refresh every five minutes. Switching keeps your monitors, tags and chart time range.*
 
 Green means the monitor is up. Orange means it's up but the latest reading exceeds your performance threshold. During an outage, **Down** replaces the last reading and the chart stays visible. Grey means Oh Dear is waiting for a result or couldn't determine the monitor's status.
 
@@ -35,6 +41,6 @@ Run **Search Monitors** and type a name, address or tag. Press **Enter** to open
 
 ## Missing a monitor?
 
-- If it appears in **Search Monitors**, check the widget's filters. Pinned monitors come first in **Response Times**. Monitors matching any selected tag fill the remaining slots, up to 12 charts. A narrow widget may show fewer. Try **Make Larger** in its action panel.
+- If it appears in **Search Monitors**, check the widget's filters. Pinned monitors come first in **Response Times**. Monitors matching any selected tag fill the remaining slots, up to 12 monitors. Use **⌘ ⇧ ↓** on macOS or **Ctrl Shift ↓** on Windows to see the next page.
 - If it's missing from **Search Monitors**, check [Connected apps](https://ohdear.app/user/connected-apps) in the team you connected. Choose **Edit access** for Raycast, update the selection and refresh the widget.
 - To switch teams, sign out of Oh Dear in Raycast's extension settings and run **Search Monitors** again. Choose the new team and set up its widgets. To stop sharing data, revoke Raycast's access in **Connected apps**.

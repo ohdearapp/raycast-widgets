@@ -10,6 +10,7 @@ export type Settings = {
   warnings: boolean;
   snoozed: boolean;
   hours: string;
+  compact?: boolean;
 };
 
 export function settingsKey(name: WidgetName, connection: string) {

@@ -134,16 +134,36 @@ function Filters({
           />
         </>
       ) : (
-        <Form.Dropdown
-          id="hours"
-          title="Time Range"
-          value={draft.hours}
-          onChange={(hours) => setDraft({ ...draft, hours })}
-        >
-          <Form.Dropdown.Item value="1" title="Last Hour" />
-          <Form.Dropdown.Item value="6" title="Last 6 Hours" />
-          <Form.Dropdown.Item value="24" title="Last 24 Hours" />
-        </Form.Dropdown>
+        <>
+          <Form.Dropdown
+            id="display"
+            title="Display"
+            value={draft.compact ? "compact" : "charts"}
+            onChange={(display) => setDraft({ ...draft, compact: display === "compact" })}
+          >
+            <Form.Dropdown.Item value="charts" title="Charts" icon={Icon.LineChart} />
+            <Form.Dropdown.Item value="compact" title="Compact List" icon={Icon.List} />
+          </Form.Dropdown>
+          <Form.Description
+            text={
+              draft.compact
+                ? "See uptime and the latest response time for up to 9 monitors at once."
+                : "See response time trends for up to 4 monitors at once."
+            }
+          />
+          {!draft.compact && (
+            <Form.Dropdown
+              id="hours"
+              title="Time Range"
+              value={draft.hours}
+              onChange={(hours) => setDraft({ ...draft, hours })}
+            >
+              <Form.Dropdown.Item value="1" title="Last Hour" />
+              <Form.Dropdown.Item value="6" title="Last 6 Hours" />
+              <Form.Dropdown.Item value="24" title="Last 24 Hours" />
+            </Form.Dropdown>
+          )}
+        </>
       )}
     </Form>
   );
